@@ -167,11 +167,17 @@ publish() {
 	[[ ! -e $src ]] # mv -n exits 0 even when it declines, so confirm it moved
 }
 
-# Best single line from a 7-Zip log to explain a failure
+# Best single line from a 7-Zip log to explain a failure. Only 7-Zip's own
+# message formats are matched, never loose words, which could also match the
+# archive's name in lines like "Creating archive: .../Workspace.7z":
+#   1. "./item/file : errno=13 : Permission denied"  (names the file)
+#   2. "ERROR: CRC Failed : item/file", "WARNING: Cannot open 1 file"
+#   3. otherwise the log's last line
 log_reason() {
 	local line=""
-	line=$(/usr/bin/grep -m1 -iE 'error|warning|cannot|denied|space' "$1" 2>/dev/null) ||
-		line=$(/usr/bin/tail -n 1 "$1" 2>/dev/null) || true
+	line=$(/usr/bin/grep -m1 -E ' : errno=[0-9]+ : ' "$1" 2>/dev/null) ||
+		line=$(/usr/bin/grep -m1 -E '^(ERROR|WARNING): ' "$1" 2>/dev/null) ||
+		line=$(/usr/bin/grep -v '^[[:space:]]*$' "$1" 2>/dev/null | /usr/bin/tail -n 1) || true
 	printf '%s\n' "${line:-no details}"
 }
 
