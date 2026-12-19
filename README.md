@@ -1,82 +1,82 @@
-# BackupManager.sh
+# shell-utility
 
-**Version:** 26.8
-
-A robust, multi-disk backup verification and maintenance utility designed for **macOS** and **Linux (Debian/Raspberry Pi OS)**. It ensures file integrity across multiple storage volumes by performing fast tree comparisons and deep cryptographic checksum validations.
+A collection of safety-first backup, archiving, and SHA-256 integrity utilities across **Android**, **macOS**, and **Linux**. Each tool focuses on offline operation, explicit reporting, and protecting files against silent bit rot or accidental overwrites.
 
 ---
 
-## 🚀 Features
+## 📦 Mini-Apps at a Glance
 
-*   **Multi-Disk Integrity Checks:** Automatically detects mounted backup volumes and cross-references files across multiple disks.
-*   **Cryptographic Verification:** Uses `sha256sum` (Linux) or `shasum` (macOS) to guarantee data isn't corrupted.
-*   **Atomic Storage Refresh:** Safely rewrites or refreshes storage contents using temporary directories and GNU `rsync` to prevent partial-write data corruption if interrupted.
-*   **Smart Filtering:** Automatically ignores system noise and temporary metadata files like `.DS_Store`, `._*`, `Thumbs.db`, and backup temp files.
-*   **Parallel Processing:** Leverages background jobs for hashing and syncing across separate disks to speed up performance on multi-core systems.
-
----
-
-## 💡 Interesting Use Cases
-
-*   **(Regular Computers) Peace of Mind via Cryptographic Verification:** Regular file copy confirmations only tell you if a transfer completed, not if the data degraded later. By running deep SHA-256 cross-checks against multiple independent backup disks, you get absolute certainty that your archives are bit-for-bit identical and entirely free of silent corruption.
-
-*   **(Raspberry Pi-Based Systems) Self-Sufficient Backup Management:** Ideal for headless, low-power storage nodes or local backup appliances running on Debian. It lets you manually manage multi-disk integrity and combat bit rot using inexpensive, off-the-shelf USB enclosures and drives without needing complex enterprise software. Note: the script's menus are interactive (`select`-based), so it requires a terminal session and is not currently suited to unattended/cron-driven automation.
+| Utility | Platform | Primary Job | Artifacts |
+| :--- | :--- | :--- | :--- |
+| **HashOTG** | Android (incl. USB OTG & SD cards) | Creates (`.sha256` sidecars), verifies, and searches SHA-256 fingerprints with notifications | [Releases](https://github.com/albouan/shell-utility/releases): `HashOTG.apk`, `HashOTG.pdf` |
+| **BackupManager.sh** | macOS & Linux (Debian / Raspberry Pi OS) | Cross-disk tree comparisons, SHA-256 audits, and atomic `rsync` refreshes with `.old`/`.refreshing` recovery | [`BackupManager.sh`](BackupManager.sh), [`BackupManager.md`](BackupManager.md) |
+| **7zArchiver.sh** | macOS 13+ | Builds verified `.7z` archives and `.7z.sha256` checksums with no-overwrite publishing and exFAT `._*` handling | [`7zArchiver.sh`](7zArchiver.sh), [`7zArchiver.md`](7zArchiver.md) |
+| **SHAVerifier.sh** | macOS | Strict SHA-256 format validation and failure-first verification from Terminal or Finder | [`SHAVerifier.sh`](SHAVerifier.sh), [`SHAVerifier.md`](SHAVerifier.md) |
 
 ---
 
-## ▶️ Usage
+## 🧭 Which Tool Should I Use?
+
+* **Checking or fingerprinting files on Android / USB OTG drives:** Use **HashOTG** (v1.0) to write and verify per-file `.sha256` sidecars or look up a downloaded file's 64-character SHA-256 hash.
+* **Auditing or refreshing backups across multiple mounted drives:** Use **BackupManager.sh** (v26.12) for **Verify**, **Verify Tree**, and **Refresh** workflows.
+* **Packaging a file or folder into a verified archive on macOS:** Use **7zArchiver.sh** (requires Bash 5.0+ and Homebrew `sevenzip` / `7zz` v25+), optionally with `--roundtrip` and `--workflow`.
+* **Quickly verifying `.sha256` manifests or sidecar targets on macOS:** Use **SHAVerifier.sh** (requires Bash 5.0+, `/usr/bin/shasum`, and `/usr/bin/osascript`).
+
+---
+
+## 📁 Repository Layout
+
+```text
+shell-utility/
+├── README.md
+├── BackupManager.sh
+├── BackupManager.md
+├── 7zArchiver.sh
+├── 7zArchiver.md
+├── SHAVerifier.sh
+└── SHAVerifier.md
+```
+
+Android distribution files are published on [GitHub Releases](https://github.com/albouan/shell-utility/releases) rather than tracked as binaries in the main tree:
+
+* **APK:** `HashOTG.apk` (Releases)
+* **User Manual:** `HashOTG.pdf` (Releases)
+
+---
+
+## 📖 Documentation & Quick Starts
+
+### HashOTG (Android)
+Download `HashOTG.apk` and `HashOTG.pdf` from the repository's [Releases](https://github.com/albouan/shell-utility/releases) page. It reads files to write/verify `.sha256` sidecars (skipping dot-prefixed hidden files), runs offline without internet access, and supports **Verify**, **Write**, **Search**, and **Help**.
+
+### BackupManager.sh
+See [`BackupManager.md`](BackupManager.md) for interactive menu details, GNU `rsync` requirements, and manual recovery steps for interrupted refreshes.
 
 ```sh
 chmod +x BackupManager.sh
 ./BackupManager.sh
 ```
 
-The script scans for mounted volumes, finds backup folders common to all of them, then presents a menu:
+### 7zArchiver.sh
+See [`7zArchiver.md`](7zArchiver.md) for `--terminal`, `--workflow`, `--roundtrip`, Automator Quick Action setup, and `7zz` restore flags (`-snl -snld20`).
 
-*   **Verify** — Compares file trees across disks, then computes and cross-checks SHA-256 checksums for every file. Use this for a full integrity audit.
-*   **Verify Tree** — Compares file/folder listings across disks only (no checksums). Faster; use this for a quick structural sanity check.
-*   **Refresh** — Atomically rewrites the backup contents on all disks (see [Refresh Interruption & Recovery](#-refresh-interruption--recovery)). Prompts for confirmation before making changes. Requires free space equal to the size of the backup, since the new copy is written alongside the original before being swapped in; the operation refuses to start if the volume is too full. Extended attributes (Finder tags, resource forks) and ACLs are preserved; if the installed GNU rsync build cannot preserve them, Refresh warns before touching anything.
-*   **Exit** — Quits the script.
-
-> **Run Verify before Refresh.** Refresh rewrites whatever bits it reads — it does not repair anything. Auditing first means you find any corruption while you still have a known-good copy on another disk to restore from.
-
----
-
-## 📋 Requirements
-
-*   **Bash:** Version 5.0 or higher
-*   **rsync:** GNU rsync (not openrsync/BSD rsync). The script checks the `rsync --version` banner at startup and refuses to run otherwise, since openrsync — shipped as `/usr/bin/rsync` on macOS Sequoia and later — aborts the entire Refresh on a single per-file error (e.g. a permission-denied read) instead of skipping it and continuing. On macOS, install GNU rsync via Homebrew (`brew install rsync`) and keep it ahead of `/usr/bin/rsync` in `PATH`. Metadata flags are also detected at startup: if the installed GNU rsync build lacks `--xattrs`/`--acls` support, Refresh warns before touching anything.
-*   **Core Utilities:** `find`, `diff`, `sort`, `awk`, `du`, `df`, `mktemp`, `wc`, `tr`, `grep`, `date`
-*   **Additional dependencies (not always preinstalled, especially on minimal/Lite images):**
-    *   `perl` — used to normalize file paths during comparison
-    *   `shasum` (macOS) or `sha256sum` (Linux) — used for checksum verification
-
----
-
-### ⚠️ Refresh Interruption & Recovery
-
-The **Refresh** operation rewrites backup contents by rsyncing to a sibling `<path>.refreshing` directory, then swapping it into place via `mv`. If the process is killed or the system loses power during the brief window between the two `mv` calls, `<path>` may momentarily not exist, leaving `<path>.old` (the original) and/or `<path>.refreshing` (the new copy) behind instead.
-
-This is **not silent data loss** — both copies remain on disk — and the script detects it for you. On startup it scans every mounted volume for leftover `.old`/`.refreshing` siblings and prints, per affected path, which of the three files exist and the exact command to recover:
-
-```
-⚠ Possible interrupted refresh: 1 path(s) with leftover copies.
-
-  /Volumes/Backup1/Docs
-    itself:        MISSING
-    .old:          present
-    .refreshing:   absent
-    → Restore the pre-refresh original: mv /Volumes/Backup1/Docs.old /Volumes/Backup1/Docs
+```sh
+chmod +x 7zArchiver.sh
+./7zArchiver.sh [--terminal | --workflow] [--roundtrip] [--] ITEM...
 ```
 
-This scan is deliberately independent of the backup menu. A path missing from even one disk is no longer common to all of them, so it drops out of the menu entirely — meaning the state most in need of attention would otherwise be the one you could not see. Detected leftovers are also withheld from the menu, so a `.old` copy is never itself offered as a backup to verify or refresh.
+### SHAVerifier.sh
+See [`SHAVerifier.md`](SHAVerifier.md) for deduplicated manifest selection, Unix line-ending checks, and Automator Quick Action setup.
 
-Recovery is still manual, since only you can judge which copy to keep. Always verify with **Verify** or **Verify Tree** afterwards.
+```sh
+chmod +x SHAVerifier.sh
+./SHAVerifier.sh [--terminal | --workflow] [--] ITEM...
+```
 
 ---
 
 ## ⚠️ Disclaimer
 
-This script performs file and storage operations across multiple disks. It is provided **"as is"** without warranty of any kind. 
+The utilities in **albouan/shell-utility** perform file reads, checksum generation, archiving, and multi-disk storage operations. They are provided **"as is"** without warranty of any kind.
 
-You use **BackupManager.sh** entirely at your own risk. Always maintain independent backups of your critical data before running synchronization, refresh, or maintenance routines. The author accepts no liability for any data loss, corruption, or system issues.
+You use these tools entirely at your own risk. Always verify critical data and maintain independent backups before relying on any archive, checksum set, or refresh run. The author accepts no liability for any data loss, corruption, or system issues.

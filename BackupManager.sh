@@ -74,7 +74,7 @@ unset crtimes_supported
 readonly RSYNC_META_WARNING
 
 readonly SCRIPT_NAME="Backup Manager"
-readonly SCRIPT_VERSION="26.8"
+readonly SCRIPT_VERSION="26.12"
 
 readonly FIND_FILTER=(
 	! -name '.DS_Store'
@@ -170,15 +170,16 @@ get_mounted_backup_volumes() {
 
 	if [[ "$OSTYPE" == "darwin"* ]]; then
 		if [ -d "/Volumes" ]; then
-			local boot_volume
+			local boot_volume recovery_vol
 			boot_volume=$(df -P / | awk 'NR==2 {print $1}')
+			recovery_vol="/Volumes/Recovery"
 
 			local vol
 			for vol in /Volumes/*; do
 				if [ -d "$vol" ]; then
 					local vol_device
 					vol_device=$(df -P "$vol" | awk 'NR==2 {print $1}')
-					if [ "$vol_device" != "$boot_volume" ] && is_mount_point "$vol"; then
+					if [ "$vol_device" != "$boot_volume" ] && [ "$vol" != "$recovery_vol" ] && is_mount_point "$vol"; then
 						temp_list+=("$vol")
 					fi
 				fi
