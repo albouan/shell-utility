@@ -14,6 +14,19 @@ A lightweight, strict SHA-256 checksum verification utility for **macOS**. Pass 
 
 ---
 
+### Accepted Checksum Format
+
+Every line of a `.sha256` file must be a 64-character hex hash, then either two spaces or a space and `*`, then the file name (the format written by `shasum -a 256` and `sha256sum`). Names are relative to the folder containing the `.sha256` file. A final line without a trailing newline is fine.
+
+Reported as **invalid** instead of being checked:
+
+*   blank lines (including a trailing empty line) and `#` comment lines
+*   Windows (CRLF) line endings
+*   BSD-style lines such as `SHA256 (file) = hash`
+*   non-SHA-256 hashes (for example SHA-1 or SHA-512)
+
+---
+
 ## ▶️ Usage
 
 ```sh
@@ -31,7 +44,7 @@ chmod +x SHAVerifier.sh
 1. Open **Automator** and create a new **Quick Action**.
 2. Set **Workflow receives current** to **files or folders** in **Finder**.
 3. Add a **Run Shell Script** action with:
-   * **Shell:** `/bin/bash`
+   * **Shell:** `/bin/bash` (this can stay as is: the script's `#!/usr/bin/env bash` line and the `PATH` line below make it run with Homebrew's Bash 5)
    * **Pass input:** `as arguments`
 4. Paste:
 
@@ -47,7 +60,7 @@ exec "$HOME/WS/Code/shell-utility/SHAVerifier.sh" --workflow "$@"
 ## 📋 Requirements
 
 * **macOS** (uses `/usr/bin/shasum` and `/usr/bin/osascript`)
-* **Bash:** Version 5.0 or higher
+* **Bash:** Version 5.0 or higher (macOS ships 3.2; install a current one with `brew install bash`)
 
 ---
 

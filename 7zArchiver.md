@@ -11,6 +11,7 @@ A safety-first archiving and checksumming utility for **macOS**. For each file o
 *   **Zero Silent Warnings:** Treats 7-Zip warnings (for example, an unreadable file that was skipped) as hard failures so you never end up with a quietly incomplete archive.
 *   **exFAT / FAT32 / SMB Aware:** Automatically detects volumes without native extended attributes (by probing for `._*` companion files). On those volumes it excludes `._*` files from the archive, cleans up companions beside the new `.7z` and `.sha256` files, and omits fake `rwx------` permissions unless symlinks are present.
 *   **Finder Noise Filtering:** Automatically excludes `.DS_Store` files from every archive.
+*   **What Is Not Stored:** macOS extended attributes (Finder tags, comments), ACLs, and file flags are not saved in the archive (see Restoring Archives below).
 *   **Automator & Terminal Ready:** Supports both standard terminal output (`--terminal`) and native macOS dialogs (`--workflow`), with filenames passed safely as arguments rather than spliced into AppleScript source.
 
 ---
@@ -24,16 +25,22 @@ chmod +x 7zArchiver.sh
 
 ### Options
 
-*   **`--terminal`** *(default)* — Prints all messages to stdout and exits `1` on any failure.
+*   **`--terminal`** *(default)* — Prints all messages to stdout and exits `1` on any failure (`2` if no items were passed).
 *   **`--workflow`** — Displays results in native macOS dialog boxes and always exits `0` (so Automator does not add a redundant error alert).
 *   **`--roundtrip`** — Extracts each archive into the temp folder and compares it against the original (contents, names, empty folders, and symlinks) instead of only running a CRC check. Slower, and requires temporary free space for one extra copy of the item.
+
+### What to Expect
+
+*   If `X.7z` or `X.7z.sha256` already exists beside the item, that item fails with a message and nothing is touched; other items in the same run continue.
+*   While working, the script keeps a hidden temporary folder named `.7z-work.XXXXXX` next to the item. It is removed on success, failure, Ctrl-C, or Stop. A forced kill (`kill -9`) or power loss can leave it behind; it is safe to delete.
+*   A half-written archive never appears under the real name. The one exception is by design: if the archive was tested and placed but its `.sha256` file then cannot be placed, the good archive is kept, and the item is reported as failed so you know it has no checksum file.
 
 ### Automator Quick Action Setup
 
 1. Open **Automator** and create a new **Quick Action**.
 2. Set **Workflow receives current** to **files or folders** in **Finder**.
 3. Add a **Run Shell Script** action with:
-   * **Shell:** `/bin/bash`
+   * **Shell:** `/bin/bash` (this can stay as is: the script's `#!/usr/bin/env bash` line and the `PATH` line below make it run with Homebrew's Bash 5)
    * **Pass input:** `as arguments`
 4. Paste:
 
@@ -49,7 +56,7 @@ exec "$HOME/WS/Code/shell-utility/7zArchiver.sh" --workflow "$@"
 ## 📋 Requirements
 
 *   **macOS:** 13 or later (requires Apple's BSD `diff` with `--no-dereference`)
-*   **Bash:** Version 5.0 or higher
+*   **Bash:** Version 5.0 or higher (macOS ships 3.2; install a current one with `brew install bash`)
 *   **7-Zip:** Version 25 or higher (`7zz`), installed via Homebrew:
     ```sh
     brew install sevenzip
@@ -58,7 +65,7 @@ exec "$HOME/WS/Code/shell-utility/7zArchiver.sh" --workflow "$@"
 
 ---
 
-### 🔄 Restoring Archives
+## 🔄 Restoring Archives
 
 To extract an archive with symlinks preserved exactly as stored:
 

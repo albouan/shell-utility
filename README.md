@@ -24,11 +24,25 @@ A collection of safety-first backup, archiving, and SHA-256 integrity utilities 
 
 ---
 
+## 🧰 Setting Up Bash 5 on macOS
+
+BackupManager.sh, 7zArchiver.sh, and SHAVerifier.sh need **Bash 5.0 or newer**, but macOS ships Bash 3.2. Install a current one with [Homebrew](https://brew.sh):
+
+```sh
+brew install bash
+```
+
+Each script starts with `#!/usr/bin/env bash`, so it runs with the first `bash` found in your `PATH`. The Automator snippets in the tool pages put Homebrew's folders first, so the action's **Shell: `/bin/bash`** setting can stay as it is. Running a script with an older Bash stops immediately with a version error.
+
+---
+
 ## 📁 Repository Layout
 
 ```text
 shell-utility/
 ├── README.md
+├── COPYING
+├── .gitignore
 ├── BackupManager.sh
 ├── BackupManager.md
 ├── 7zArchiver.sh
@@ -72,6 +86,12 @@ See [`SHAVerifier.md`](SHAVerifier.md) for deduplicated manifest selection, Unix
 chmod +x SHAVerifier.sh
 ./SHAVerifier.sh [--terminal | --workflow] [--] ITEM...
 ```
+
+---
+
+## 📄 License
+
+Released under the **GNU General Public License v3.0**. The full text is in [`COPYING`](COPYING).
 
 ---
 
