@@ -17,7 +17,7 @@ A collection of safety-first backup, archiving, and SHA-256 integrity utilities 
 
 ## 🧭 Which Tool Should I Use?
 
-* **Checking or fingerprinting files on Android / USB OTG drives:** Use **HashOTG** (v26.12) to write and verify per-file `.sha256` sidecars or look up a downloaded file's 64-character SHA-256 hash.
+* **Checking or fingerprinting files on Android / USB OTG drives:** Use **HashOTG** (v2026.12) to write and verify per-file `.sha256` sidecars or look up a downloaded file's 64-character SHA-256 hash.
 * **Auditing or refreshing backups across multiple mounted drives:** Use **BackupManager.sh** (v26.12) for **Verify**, **Verify Tree**, and **Refresh** workflows.
 * **Packaging a file or folder into a verified archive on macOS:** Use **7zArchiver.sh** (requires Bash 5.0+ and Homebrew `sevenzip` / `7zz` v25+), optionally with `--roundtrip` and `--workflow`.
 * **Quickly verifying `.sha256` manifests or sidecar targets on macOS:** Use **SHAVerifier.sh** (requires Bash 5.0+, `/usr/bin/shasum`, and `/usr/bin/osascript`).
